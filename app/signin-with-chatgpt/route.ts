@@ -17,8 +17,10 @@ export async function GET(req: Request) {
     });
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
-  const url = new URL("/signin-with-chatgpt", siteOrigin());
-  url.searchParams.set("return_to", "/web/authorize?challenge=" + challenge);
+  // The private Site supplies identity from the current session, or presents
+  // its standard login page with this full return path for a signed-out user.
+  const url = new URL("/web/authorize", siteOrigin());
+  url.searchParams.set("challenge", challenge);
   const res = NextResponse.redirect(url, {
     status: 303,
     headers: privateHeaders,
