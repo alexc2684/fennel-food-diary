@@ -33,7 +33,8 @@ createServer(async (req, res) => {
     const headers = new Headers();
     if (req.headers.authorization)
       headers.set("authorization", req.headers.authorization);
-    if (url.pathname === "/web/authorize")
+    if (req.headers.origin) headers.set("origin", req.headers.origin);
+    if (url.pathname === "/web/authorize" || url.pathname === "/web/phone")
       headers.set("oai-authenticated-user-id", "local-developer");
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk);

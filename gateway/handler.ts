@@ -1,5 +1,8 @@
 import { mutationSchema, type Mutation, type State } from "../lib/diary";
 
+import { newPhoneCode, normalizePhoneCode } from "../lib/phone-code";
+import { phonePage } from "./phone-page";
+
 export interface GatewayEnv {
   DB?: D1Database;
   FENNEL_WEB_ORIGIN?: string;
@@ -48,6 +51,7 @@ export async function handleWebRequest(
   const url = new URL(req.url);
   const paths = [
     "/web/authorize",
+    "/web/phone",
     "/api/web-session",
     "/api/web-diary",
   ];
@@ -63,6 +67,21 @@ export async function handleWebRequest(
     url.hostname !== "localhost"
   )
     return json({ error: "Unsupported identity gateway." }, 403);
+  if (url.pathname === "/web/phone") {
+    const owner = req.headers.get("oai-authenticated-user-id");
+    if (!owner) return json({ error: "Sign in with ChatGPT to create a phone code." }, 401);
+    if (req.method === "GET") return phonePage();
+    if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
+    if (req.headers.get("origin") !== url.origin)
+      return json({ error: "Create a code from your signed-in Fennel page." }, 403);
+    const code = newPhoneCode();
+    await db.batch([
+      db.prepare("DELETE FROM web_grants WHERE expires <= ? OR (kind='phone' AND owner=?)").bind(now, owner),
+      db.prepare("INSERT INTO web_grants(token_hash,owner,kind,challenge,expires) VALUES(?,?,'phone','',?)")
+        .bind(await digest(code), owner, now + 300),
+    ]);
+    return phonePage(code);
+  }
   if (url.pathname === "/web/authorize") {
     if (req.method !== "GET")
       return json({ error: "Method not allowed." }, 405);
@@ -98,32 +117,33 @@ export async function handleWebRequest(
     } catch {
       return json({ error: "Invalid sign-in request." }, 400);
     }
-    if (data?.action === "exchange") {
-      if (
-        !tokenPattern.test(data.code || "") ||
-        !tokenPattern.test(data.verifier || "")
-      )
-        return json({ error: "Invalid sign-in request." }, 400);
-      const token = newToken(),
-        hash = await digest(data.code),
-        challenge = await digest(data.verifier);
+    if (data?.action === "exchange" || data?.action === "redeem-phone") {
+      const phone = data.action === "redeem-phone";
+      const kind = phone ? "phone" : "code";
+      const code = phone ? normalizePhoneCode(data.code) : data.code;
+      if (!code || (!phone && (!tokenPattern.test(code) || !tokenPattern.test(data.verifier || ""))))
+        return json({ error: "Invalid sign-in code." }, 400);
+      const token = newToken();
+      const hash = await digest(code);
+      const challenge = phone ? "" : await digest(data.verifier);
       const [insert] = await db.batch([
         db
           .prepare(
-            "INSERT INTO web_grants(token_hash,owner,kind,challenge,expires) SELECT ?,owner,'session','',? FROM web_grants WHERE token_hash=? AND kind='code' AND challenge=? AND expires>?",
+            "INSERT INTO web_grants(token_hash,owner,kind,challenge,expires) SELECT ?,owner,'session','',? FROM web_grants WHERE token_hash=? AND kind=? AND challenge=? AND expires>?",
           )
           .bind(
             await digest(token),
             now + sessionLifetime,
             hash,
+            kind,
             challenge,
             now,
           ),
         db
           .prepare(
-            "DELETE FROM web_grants WHERE token_hash=? AND kind='code' AND challenge=?",
+            "DELETE FROM web_grants WHERE token_hash=? AND kind=? AND challenge=?",
           )
-          .bind(hash, challenge),
+          .bind(hash, kind, challenge),
       ]);
       if (insert.meta.changes !== 1)
         return json({ error: "Sign-in expired. Start again." }, 401);

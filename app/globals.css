@@ -1411,3 +1411,33 @@ p {
     width: 100%;
   }
 }
+
+.signin-options, .phone-card, .phone-card form {
+  display: grid;
+  gap: 1rem;
+}
+.signin-options { justify-items: start; }
+.phone-card {
+  width: min(100%, 30rem);
+  padding: clamp(1.25rem, 5vw, 2.25rem);
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 1.5rem;
+}
+.phone-card h1 { font-size: clamp(2rem, 6vw, 2.8rem); }
+.phone-card .wordmark { text-decoration: none; }
+.phone-card .wordmark img { width: 2rem; height: 2rem; }
+.phone-card p { line-height: 1.5; }
+.phone-links { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.phone-card form { margin-top: .5rem; gap: .6rem; }
+.phone-card input { font-size: 1rem; width: 100%; }
+.phone-card #phone-code { font-family: ui-monospace, monospace; }
+.phone-card #phone-hint { font-size: .9rem; }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .signin-options { width: 100%; }
+  .signin-options .browser-signin { display: none; }
+  .signin-options .phone-signin {
+    width: 100%; justify-content: center; padding: .85rem 1rem; background: var(--pine);
+    color: white; border-radius: .75rem; text-decoration: none;
+  }
+}

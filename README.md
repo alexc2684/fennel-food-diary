@@ -54,7 +54,9 @@ For self-hosted installations upgrading from a version with a paired workbook, e
 
 ## iPhone installation
 
-Open the production URL in Safari and sign in. Choose **Share → Add to Home Screen**. Enable **Open as Web App** if prompted. The first model download needs an internet connection. Photos and recordings are processed on-device. Connectivity is required to access the private diary.
+Open the production URL in Safari and sign in. Choose **Share → Add to Home Screen**. Enable **Open as Web App** if prompted. In the installed PWA choose **Use a sign-in code**. Open the linked code page in Safari or in Fennel on a device already signed in with ChatGPT. Create a five-minute code, then enter it in the PWA. The app receives its own first-party session cookie. The private Site hashes codes before storage and consumes each code atomically. Creating a new code replaces your previous unused code.
+
+The first model download needs an internet connection. Photos and recordings are processed on-device. Connectivity is required to access the private diary.
 
 ## Open-source software and data
 

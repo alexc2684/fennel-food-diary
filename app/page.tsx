@@ -41,9 +41,10 @@ export default async function Home({
               That sign-in could not be completed. Start again in this browser.
             </p>
           )}
-          <a className="primary" href="/signin-with-chatgpt">
-            Continue with ChatGPT
-          </a>
+          <div className="signin-options">
+            <a className="primary browser-signin" href="/signin-with-chatgpt">Continue with ChatGPT</a>
+            <a className="text-action phone-signin" href="/phone">Use a sign-in code</a>
+          </div>
         </div>
       </section>
     </main>
