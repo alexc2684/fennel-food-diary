@@ -91,7 +91,9 @@ function recentFoods(history: Entry[]) {
   for (const e of [...history].sort((a, b) =>
     b.updated_at.localeCompare(a.updated_at),
   )) {
-    const key = e.barcode ? "barcode-" + e.barcode.padStart(14, "0") : e.name.toLowerCase();
+    const key = e.barcode
+      ? "barcode-" + e.barcode.padStart(14, "0")
+      : e.name.toLowerCase();
     if (!unique.has(key)) unique.set(key, e);
   }
   return [...unique.values()].slice(0, 7);
@@ -195,21 +197,31 @@ export function LogFood({
     setResult({ items: searchLocalFoods(q) });
     setErr("");
     // A saved package is reusable offline, including manually transcribed labels.
-    const saved = code && [...history].sort((a,b) => b.updated_at.localeCompare(a.updated_at))
-      .find(row => sameProduct(code,row.barcode));
+    const saved =
+      code &&
+      [...history]
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .find((row) => sameProduct(code, row.barcode));
     if (saved) {
       setBusy(false);
-      choose(priorFood(saved),"recent",saved.servings);
+      choose(priorFood(saved), "recent", saved.servings);
       return;
     }
     setBusy(true);
     try {
-      const r = await call<FoodSearch>("/api/foods?q=" + encodeURIComponent(code ?? q));
+      const r = await call<FoodSearch>(
+        "/api/foods?q=" + encodeURIComponent(code ?? q),
+      );
       if (job.current !== id) return;
       if (code) {
-        const exact = r.items.find(food => sameProduct(food.barcode ?? "",code));
-        if (exact) { choose(exact,"search"); return; }
-        setResult({items:[],warning:r.warning});
+        const exact = r.items.find((food) =>
+          sameProduct(food.barcode ?? "", code),
+        );
+        if (exact) {
+          choose(exact, "search");
+          return;
+        }
+        setResult({ items: [], warning: r.warning });
       } else setResult(r);
     } catch (e) {
       if (job.current === id) setErr(errorText(e));
@@ -489,7 +501,12 @@ export function LogFood({
               {busy ? "Searching…" : "Search"}
             </button>
           </form>
-          <BarcodeScanner disabled={busy} onScan={code => { void lookup(code); }}/>
+          <BarcodeScanner
+            disabled={busy}
+            onScan={(code) => {
+              void lookup(code);
+            }}
+          />
           {!searched && (
             <>
               <h3 className="minihead">
@@ -531,8 +548,16 @@ export function LogFood({
           {result?.warning && <p className="notice">{result.warning}</p>}
           {searched && !busy && !result?.items.length && (
             <div className="notice">
-              <p>{productCode(query) ? "No saved nutrition label for this barcode." : "No matches for this search."}</p>
-              <button className="secondary" type="button" onClick={() => changeMode("manual")}>
+              <p>
+                {productCode(query)
+                  ? "No saved nutrition label for this barcode."
+                  : "No matches for this search."}
+              </p>
+              <button
+                className="secondary"
+                type="button"
+                onClick={() => changeMode("manual")}
+              >
                 Read or enter the package label
               </button>
             </div>
@@ -669,13 +694,30 @@ export function LogFood({
           <fieldset disabled={saving} className="review-fields">
             {drafts.map((d, i) => (
               <div className="review-item" key={d.id}>
-                {d.food.barcode && <p className="barcode-value">Barcode {d.food.barcode}</p>}
-                {(d.method === "manual" || d.food.barcode) && <LabelReader onRead={facts => {
-                  const present = Object.fromEntries(Object.entries(facts).filter(([,value]) => value !== undefined));
-                  const source = d.food.source === "Manual entry" ? "Package label (OCR)"
-                    : d.food.source.includes("Package label (OCR)") ? d.food.source : "Package label (OCR) · " + d.food.source;
-                  update(i,{food:{...d.food,...present,source},edited:false});
-                }}/>}
+                {d.food.barcode && (
+                  <p className="barcode-value">Barcode {d.food.barcode}</p>
+                )}
+                {(d.method === "manual" || d.food.barcode) && (
+                  <LabelReader
+                    onRead={(facts) => {
+                      const present = Object.fromEntries(
+                        Object.entries(facts).filter(
+                          ([, value]) => value !== undefined,
+                        ),
+                      );
+                      const source =
+                        d.food.source === "Manual entry"
+                          ? "Package label (OCR)"
+                          : d.food.source.includes("Package label (OCR)")
+                            ? d.food.source
+                            : "Package label (OCR) · " + d.food.source;
+                      update(i, {
+                        food: { ...d.food, ...present, source },
+                        edited: false,
+                      });
+                    }}
+                  />
+                )}
                 <label>
                   Food name
                   <input
@@ -732,9 +774,19 @@ export function LogFood({
                         max={100000}
                         step="any"
                         inputMode="decimal"
-                        value={Number.isFinite(d.food[key]) ? Math.round(d.food[key] * 1000) / 1000 : ""}
+                        value={
+                          Number.isFinite(d.food[key])
+                            ? Math.round(d.food[key] * 1000) / 1000
+                            : ""
+                        }
                         onChange={(e) =>
-                          setFood(i, key, e.target.value === "" ? NaN : Number(e.target.value))
+                          setFood(
+                            i,
+                            key,
+                            e.target.value === ""
+                              ? NaN
+                              : Number(e.target.value),
+                          )
                         }
                       />
                     </label>
@@ -755,7 +807,9 @@ export function LogFood({
                     )}
                   </span>
                   <strong>
-                    {Number.isFinite(d.food.calories) ? num(d.food.calories * d.servings) + " kcal total" : "Enter calories"}
+                    {Number.isFinite(d.food.calories)
+                      ? num(d.food.calories * d.servings) + " kcal total"
+                      : "Enter calories"}
                   </strong>
                 </div>
               </div>

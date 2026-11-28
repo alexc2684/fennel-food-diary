@@ -1,9 +1,44 @@
-.barcode-capture {margin: .85rem 0 1rem}
-.barcode-actions {display:flex; gap:.6rem; flex-wrap:wrap}
-.barcode-actions .file-button:focus-within {outline:2px solid var(--pine);outline-offset:2px}
-.barcode-capture p {margin:.55rem 0;color:var(--muted);font-size:.9rem}
-.barcode-viewfinder {position:relative;overflow:hidden;margin-top:.7rem;aspect-ratio:16/9;border-radius:12px;background:#15221a}
-.barcode-viewfinder[hidden] {display:none}
-.barcode-viewfinder video {width:100%;height:100%;object-fit:contain}
-.barcode-viewfinder span {position:absolute;inset:27% 10%;border:2px solid #fff;border-radius:8px;pointer-events:none}
-.barcode-value {font-variant-numeric:tabular-nums;color:var(--muted)}
+.barcode-capture {
+  margin: 0.85rem 0 1rem;
+}
+.barcode-actions {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.barcode-actions .file-button:focus-within {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+.barcode-capture p {
+  margin: 0.55rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.barcode-viewfinder {
+  position: relative;
+  overflow: hidden;
+  margin-top: 0.7rem;
+  aspect-ratio: 16/9;
+  border-radius: 12px;
+  background: #15221a;
+}
+.barcode-viewfinder[hidden] {
+  display: none;
+}
+.barcode-viewfinder video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.barcode-viewfinder span {
+  position: absolute;
+  inset: 27% 10%;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.barcode-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
