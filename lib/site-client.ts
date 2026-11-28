@@ -42,7 +42,7 @@ export async function currentSession() {
   const entry = (await cookies()).get(sessionCookie)?.value;
   return validToken(entry) ? entry : undefined;
 }
-type Path = "/api/web-session" | "/api/web-diary" | "/api/web-connection";
+type Path = "/api/web-session" | "/api/web-diary";
 export async function siteRequest(
   path: Path,
   method: string,

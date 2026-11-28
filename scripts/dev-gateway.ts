@@ -1,6 +1,5 @@
 import { createServer } from "node:http";
-import { mkdirSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { randomBytes } from "node:crypto";
+import { mkdirSync } from "node:fs";
 import worker from "../gateway/worker";
 import { localDatabase } from "./local-db";
 // This loopback-only process simulates the private Sites login for development.
@@ -8,16 +7,9 @@ if (process.env.NODE_ENV === "production")
   throw Error("The local gateway cannot run in production.");
 const dir = new URL("../.wrangler/", import.meta.url);
 mkdirSync(dir, { recursive: true });
-const keyFile = new URL("sheet-key", dir);
-if (!existsSync(keyFile))
-  writeFileSync(keyFile, randomBytes(32).toString("base64"), {
-    mode: 0o600,
-    flag: "wx",
-  });
 const env = {
   DB: localDatabase(new URL("diary.sqlite", dir).pathname) as never,
   FENNEL_WEB_ORIGIN: "http://localhost:3000",
-  SHEET_ENCRYPTION_KEY: readFileSync(keyFile, "utf8"),
 };
 createServer(async (req, res) => {
   if (req.headers.host !== "127.0.0.1:8787") {

@@ -2,14 +2,10 @@
 import { useState, useEffect, type FormEvent } from "react";
 import {
   Target,
-  ChevronRight,
-  FileSpreadsheet,
+  Database,
   Download,
-  ExternalLink,
   Share,
   LogOut,
-  Check,
-  Clipboard,
   CalendarDays,
   BarChart3,
   Flame,
@@ -22,8 +18,7 @@ import {
   type State,
   type Goals,
 } from "@/lib/diary";
-import { call, Modal, errorText } from "./shared";
-const workbook = "/api/workbook";
+import { Modal, errorText } from "./shared";
 export function GoalsView({
   goals,
   save,
@@ -213,58 +208,14 @@ export function Settings({
   signedIn,
   name,
   close,
-  onConnected,
+  canExport,
 }: {
   state: State;
   signedIn: boolean;
   name: string;
   close: () => void;
-  onConnected: () => Promise<void>;
+  canExport: boolean;
 }) {
-  const [show, setShow] = useState(false),
-    [endpoint, setEndpoint] = useState(""),
-    [token, setToken] = useState(""),
-    [busy, setBusy] = useState(false),
-    [msg, setMsg] = useState(""),
-    [copied, setCopied] = useState(false),
-    [status, setStatus] = useState("");
-  async function connect(e?: FormEvent) {
-    e?.preventDefault();
-    setBusy(true);
-    setMsg("");
-    try {
-      type PairResult = { pending: boolean; copied?: number; total?: number };
-      let result = await call<PairResult>(
-        "/api/connection",
-        endpoint.trim() && token.trim()
-          ? { endpoint: endpoint.trim(), token: token.trim() }
-          : { resume: true },
-      );
-      while (result.pending) {
-        setStatus(`Copied ${result.copied} of ${result.total} records…`);
-        result = await call<PairResult>("/api/connection", { resume: true });
-      }
-      setToken("");
-      setStatus("");
-      await onConnected();
-      setShow(false);
-    } catch (e) {
-      setMsg(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function copy() {
-    try {
-      const r = await fetch("/fennel-sheets.txt");
-      if (!r.ok) throw Error();
-      const script = await r.text();
-      await navigator.clipboard.writeText(script);
-      setCopied(true);
-    } catch {
-      setMsg("Open the script link and copy the code.");
-    }
-  }
   function download() {
     const blob = new Blob(
       [
@@ -288,118 +239,17 @@ export function Settings({
     setTimeout(() => URL.revokeObjectURL(url), 3000);
   }
   return (
-    <Modal
-      title="Settings"
-      close={() => {
-        if (!busy) close();
-      }}
-    >
+    <Modal title="Settings" close={close}>
       <div className="settings-block">
-        <FileSpreadsheet size={22} />
+        <Database size={22} />
         <div>
-          <h3>Google Sheets</h3>
+          <h3>Diary storage</h3>
           <p>
-            {state.sheetUrl
-              ? "Meals and goals are saved directly to your workbook."
-              : "Your diary is saved privately in Fennel. Connect your workbook to use Google Sheets as its backend."}
+            Meals and goals are saved to your private Fennel database. Open
+            Fennel with the same ChatGPT account on any device to see your diary.
           </p>
-          {state.pairing && (
-            <button
-              disabled={busy}
-              className="primary"
-              onClick={() => connect()}
-            >
-              {busy ? "Connecting…" : "Finish connecting"}
-            </button>
-          )}
-          {state.sheetUrl ? (
-            <a
-              className="text-action"
-              href={state.sheetUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open workbook <ExternalLink size={14} />
-            </a>
-          ) : (
-            <button className="text-action" onClick={() => setShow(!show)}>
-              {show ? "Hide setup" : "Connect workbook"}{" "}
-              <ChevronRight size={15} />
-            </button>
-          )}
         </div>
       </div>
-      {show && (
-        <div className="setup">
-          <ol>
-            <li>
-              Open{" "}
-              <a href={workbook} target="_blank" rel="noreferrer">
-                your Fennel workbook
-              </a>{" "}
-              on a computer. Under <b>Extensions → Apps Script</b>, replace the
-              editor contents with the Fennel script and save.
-            </li>
-          </ol>
-          <div className="inline-actions">
-            <button className="secondary" onClick={copy}>
-              {copied ? <Check size={15} /> : <Clipboard size={15} />}{" "}
-              {copied ? "Copied" : "Copy script"}
-            </button>
-            <a href="/fennel-sheets.txt" target="_blank" rel="noreferrer">
-              View script
-            </a>
-          </div>
-          <ol start={2}>
-            <li>
-              Reload the workbook, then choose{" "}
-              <b>Fennel → Show connection key</b>.
-            </li>
-            <li>
-              In Apps Script, select <b>Deploy → New deployment → Web app</b>.
-              Choose <b>Execute as me</b> and access <b>Anyone</b>. The script
-              requires the pairing key for every read and write.
-            </li>
-          </ol>
-          <form onSubmit={connect}>
-            <label>
-              Web app URL
-              <input
-                type="url"
-                autoCapitalize="none"
-                autoCorrect="off"
-                required
-                value={endpoint}
-                placeholder="https://script.google.com/macros/s/…/exec"
-                onChange={(e) => setEndpoint(e.target.value)}
-              />
-            </label>
-            <label>
-              Connection key
-              <input
-                type="password"
-                autoComplete="off"
-                required
-                minLength={24}
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-              />
-            </label>
-            <p>
-              Your existing Fennel entries will be copied into this workbook.
-            </p>
-            <button disabled={busy || !signedIn} className="primary">
-              {busy ? "Connecting…" : "Connect and sync"}
-            </button>
-          </form>
-        </div>
-      )}
-      {status && <p role="status">{status}</p>}
-      {msg && (
-        <div className="error" role="alert">
-          {msg}
-        </div>
-      )}
       <div className="settings-block">
         <Download size={21} />
         <div>
@@ -410,7 +260,7 @@ export function Settings({
           </p>
           <button
             className="text-action"
-            disabled={!signedIn}
+            disabled={!canExport}
             onClick={download}
           >
             Download JSON

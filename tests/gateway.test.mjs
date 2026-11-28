@@ -10,11 +10,29 @@ const { localDatabase } = await tsImport(
   "../scripts/local-db.ts",
   import.meta.url,
 );
+const { createStorage } = await tsImport("../gateway/storage.ts", import.meta.url);
+
+test("an interrupted legacy pairing cannot block database reads or saves", async () => {
+  const DB = localDatabase(":memory:");
+  DB.prepare("INSERT INTO sheet_connections(owner,endpoint,secret,workbook,phase) VALUES(?,?,?,?,?)")
+    .bind("owner", "", "", "", "copying").run();
+  const initial = {
+    id: "daily", calories: 1800, protein_g: 110, carbs_g: 220, fat_g: 60,
+    updated_at: "2026-05-12T12:00:00.000Z",
+  };
+  DB.prepare("INSERT INTO diary_records(owner,id,kind,payload,updated_at) VALUES(?,?,?,?,?)")
+    .bind("owner", initial.id, "goals", JSON.stringify(initial), initial.updated_at).run();
+  const diary = createStorage({ DB });
+  assert.deepEqual(await diary.readDiary("owner"), { meals: [], goals: initial });
+  const revised = { ...initial, calories: 1950, updated_at: "2026-05-13T12:00:00.000Z" };
+  await diary.mutate("owner", { action: "goals", expected: initial.updated_at, record: revised });
+  assert.deepEqual((await diary.readDiary("owner")).goals, revised);
+});
+
 test("one-time login, private user records, expiry, and sign-out", async () => {
   const env = {
     DB: localDatabase(":memory:"),
     FENNEL_WEB_ORIGIN: "https://fennel.example",
-    SHEET_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   };
   const base = "https://diary.example.chatgpt.site";
   const request = (path, init = {}) =>
@@ -81,6 +99,32 @@ test("one-time login, private user records, expiry, and sign-out", async () => {
     (await (await request("/api/web-diary", { headers: two })).json()).meals,
     [],
   );
+  // A second device and the native Site storage API open the same owner's diary.
+  const secondDevice = await login("test-a");
+  const siteDiary = createStorage(env);
+  const goals = {
+    id: "daily", calories: 1800, protein_g: 110, carbs_g: 220, fat_g: 60,
+    updated_at: "2026-05-12T12:00:00.000Z",
+  };
+  await siteDiary.mutate("test-a", { action: "goals", expected: null, record: goals });
+  assert.deepEqual(
+    await (await request("/api/web-diary", { headers: secondDevice })).json(),
+    { meals: [meal], goals },
+  );
+  const edit = { ...meal, servings: 2, calories: 400, updated_at: "2026-05-13T12:00:00.000Z" };
+  const change = (headers, mutation) =>
+    request("/api/web-diary", { method: "POST", headers, body: JSON.stringify(mutation) });
+  const update = { action: "meal", expected: meal.updated_at, record: edit };
+  assert.equal((await change(secondDevice, update)).status, 200);
+  assert.equal((await change(secondDevice, update)).status, 200);
+  assert.deepEqual(await siteDiary.readDiary("test-a"), { meals: [edit], goals });
+  assert.equal((await change(one, { ...update, record: { ...edit, name: "Stale edit" } })).status, 409);
+  assert.equal((await change(two, update)).status, 409);
+  const deletion = { action: "delete", id: edit.id, expected: edit.updated_at };
+  assert.equal((await change(secondDevice, deletion)).status, 200);
+  assert.equal((await change(secondDevice, deletion)).status, 200);
+  assert.deepEqual(await siteDiary.readDiary("test-a"), { meals: [], goals });
+  assert.deepEqual(await siteDiary.readDiary("test-b"), { meals: [], goals: null });
   assert.equal(
     (await request("/api/web-session", { headers: one, method: "DELETE" }))
       .status,

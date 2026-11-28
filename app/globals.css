@@ -738,7 +738,6 @@ p {
   box-shadow: 0 1px 4px #20301b1c;
 }
 .searchbar,
-.inline-actions,
 .modal-actions,
 .photo-actions {
   display: flex;
@@ -936,33 +935,8 @@ p {
   color: #66815b;
   margin-top: 2px;
 }
-.settings-block p,
-.setup p {
+.settings-block p {
   margin: 6px 0 8px;
-}
-.setup {
-  border-radius: 12px;
-  background: var(--soft);
-  padding: 14px;
-}
-.setup ol {
-  font-size: 0.9rem;
-  line-height: 1.5;
-  padding-left: 1.2em;
-  margin: 6px 0 10px;
-}
-.setup li {
-  margin-bottom: 8px;
-}
-.setup label + label {
-  margin-top: 9px;
-}
-.setup .inline-actions {
-  font-size: 0.85rem;
-}
-.setup .secondary {
-  min-height: 36px;
-  font-size: 0.85rem;
 }
 .goals-card,
 .chart-card {

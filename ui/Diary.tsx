@@ -463,10 +463,7 @@ export default function Diary({
           signedIn={signedIn}
           name={name}
           close={() => setSettings(false)}
-          onConnected={async () => {
-            await refresh();
-            setToast("Google Sheets connected");
-          }}
+          canExport={signedIn && loaded && !error}
         />
       )}
       {toast && (

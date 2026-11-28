@@ -58,8 +58,6 @@ export type Method = Entry["entry_method"];
 export type State = {
   meals: Entry[];
   goals: Goals | null;
-  sheetUrl: string | null;
-  pairing?: boolean;
 };
 export const initialGoals = {
   calories: 2000,
@@ -67,7 +65,7 @@ export const initialGoals = {
   carbs_g: 250,
   fat_g: 67,
 };
-export const emptyState: State = { meals: [], goals: null, sheetUrl: null };
+export const emptyState: State = { meals: [], goals: null };
 export const mutationSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("meal"),

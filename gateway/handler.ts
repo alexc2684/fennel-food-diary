@@ -7,7 +7,6 @@ export interface GatewayEnv {
 interface DiaryStorage {
   readDiary(owner: string): Promise<State>;
   mutate(owner: string, mutation: Mutation): Promise<void>;
-  pair(owner: string, input: unknown): Promise<unknown>;
 }
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 export const sessionLifetime = 7 * 24 * 60 * 60;
@@ -51,7 +50,6 @@ export async function handleWebRequest(
     "/web/authorize",
     "/api/web-session",
     "/api/web-diary",
-    "/api/web-connection",
   ];
   if (!paths.includes(url.pathname)) return null;
   const db = env.DB;
@@ -172,14 +170,6 @@ export async function handleWebRequest(
       await storage.mutate(grant.owner, mutation.data);
       return json({ ok: true });
     }
-  } else if (url.pathname === "/api/web-connection" && req.method === "POST") {
-    let data;
-    try {
-      data = await payload(req);
-    } catch {
-      return json({ error: "Invalid workbook connection." }, 400);
-    }
-    return json(await storage.pair(grant.owner, data));
   }
   return json({ error: "Method not allowed." }, 405);
 }
