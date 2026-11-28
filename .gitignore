@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.vercel/
+.wrangler/
+.env*
+!.env.example
+.dev.vars*
+*.tsbuildinfo
+.DS_Store
+coverage/
+gateway/dist/
+gateway/.openai/hosting.json

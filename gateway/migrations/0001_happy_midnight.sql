@@ -1,0 +1,1 @@
+ALTER TABLE `sheet_connections` ADD `phase` text DEFAULT 'ready' NOT NULL;
